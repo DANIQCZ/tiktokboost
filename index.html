@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTok Services</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --text: #fff;
+    --accent: #3b82f6;
+    --border: #30363d;
+  }
+  body {
+    margin: 0; font-family: Arial, sans-serif;
+    background: var(--bg); color: var(--text);
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 15px 20px; background: var(--card); border-bottom: 1px solid var(--border);
+  }
+  header h1 {margin:0; font-size: 22px; display:flex; align-items:center; gap:8px}
+  nav button {
+    background: none; border: none; color: var(--text); margin: 0 6px;
+    font-size: 15px; cursor: pointer;
+  }
+  nav button:hover {color: var(--accent);}
+  #credits {font-weight: bold;}
+  .container {padding: 20px;}
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px; margin-bottom: 20px;
+  }
+  h2 {margin-top:0;}
+  input, select, button {
+    margin: 6px 0; padding: 8px; border-radius: 6px;
+    border: 1px solid var(--border); background: #0d1117; color: var(--text);
+  }
+  button {
+    background: var(--accent); border: none; cursor: pointer; color:#fff; font-weight:bold;
+  }
+  table {width:100%; border-collapse: collapse;}
+  th, td {padding: 10px; border-bottom: 1px solid var(--border); text-align:left;}
+  .hidden {display:none;}
+  .notif {
+    background: var(--accent); padding: 12px; border-radius: 6px; margin-top:10px;
+    text-align:center; font-weight:bold;
+  }
+  .priceBox {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; font-size: 15px;
+    display: inline-block; margin-top: 6px;
+  }
+  @media(max-width:600px){
+    input,select,button{width:100%;}
+    table{font-size:13px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<section id="loginSection" class="container">
+  <div class="card">
+    <h2>Login</h2>
+    <input id="username" placeholder="Username"><br>
+    <input id="password" type="password" placeholder="Password"><br>
+    <button onclick="login()">Login</button>
+    <p id="loginMsg"></p>
+  </div>
+</section>
+
+<!-- APP PAGE -->
+<section id="appSection" class="hidden">
+  <header>
+    <h1>🎵 TikTok Services</h1>
+    <div>
+      <span id="credits"></span>
+      <button onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <nav style="text-align:center; margin-top:10px;">
+    <button onclick="showPage('servicesSection')">Services</button>
+    <button onclick="showPage('depositSection')">Deposit</button>
+    <button onclick="showPage('pricesSection')">Prices</button>
+    <button onclick="showPage('historySection')">History</button>
+  </nav>
+
+  <div class="container">
+
+    <!-- SERVICES -->
+    <section id="servicesSection" class="card">
+      <h2>Place Order</h2>
+      <label>Service:</label><br>
+      <select id="serviceSelect" onchange="updatePriceLabel()">
+        <option value="followers">Followers</option>
+        <option value="likes">Likes</option>
+        <option value="views">Views</option>
+      </select><br>
+
+      <label>Link/Username:</label><br>
+      <input id="targetInput" placeholder="Enter link or username"><br>
+
+      <label>Quantity:</label><br>
+      <input id="qtyInput" type="number" value="100"><br>
+
+      <div class="priceBox">
+        <strong>Price per 1000:</strong> <span id="priceUnit">-</span> $
+      </div><br>
+
+      <button onclick="placeOrder()">Place Order</button>
+      <div id="notifArea"></div>
+    </section>
+
+    <!-- DEPOSIT -->
+    <section id="depositSection" class="card hidden">
+      <h2>Deposit</h2>
+      <button onclick="addCredits(100)">+100 Credits</button>
+      <button onclick="removeCredits(100)">-100 Credits</button>
+    </section>
+
+    <!-- PRICES -->
+    <section id="pricesSection" class="card hidden">
+      <h2>Edit Prices ($/1000)</h2>
+      <label>Followers ($/1000):</label><br>
+      <input id="priceFollowers" type="number" step="0.01"><br>
+
+      <label>Likes ($/1000):</label><br>
+      <input id="priceLikes" type="number" step="0.01"><br>
+
+      <label>Views ($/1000):</label><br>
+      <input id="priceViews" type="number" step="0.01"><br><br>
+
+      <button onclick="savePrices()">Save Prices</button>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="historySection" class="card hidden">
+      <h2>Order History</h2>
+      <table>
+        <thead>
+          <tr><th>Service</th><th>Target</th><th>Quantity</th><th>Total</th></tr>
+        </thead>
+        <tbody id="orderTable"></tbody>
+      </table>
+    </section>
+
+  </div>
+</section>
+
+<script>
+  // ACCOUNTS
+  const accounts = {
+    "admin":"daniq",
+    "user1":"daniq",
+    "user2":"daniq",
+    "user3":"daniq"
+  };
+  let credits = {
+    "admin":9999,
+    "user1":1000,
+    "user2":1000,
+    "user3":1000
+  };
+  let prices = {followers:6.00, likes:2.00, views:1.00};
+  let currentUser=null;
+
+  function login(){
+    let u=document.getElementById("username").value.trim();
+    let p=document.getElementById("password").value.trim();
+    if(accounts[u] && accounts[u]===p){
+      currentUser=u;
+      document.getElementById("loginSection").classList.add("hidden");
+      document.getElementById("appSection").classList.remove("hidden");
+      updateCredits(); loadPrices();
+    } else {
+      document.getElementById("loginMsg").innerText="Invalid login";
+    }
+  }
+  function logout(){
+    currentUser=null;
+    document.getElementById("appSection").classList.add("hidden");
+    document.getElementById("loginSection").classList.remove("hidden");
+  }
+  function showPage(id){
+    ["servicesSection","depositSection","pricesSection","historySection"].forEach(s=>document.getElementById(s).classList.add("hidden"));
+    document.getElementById(id).classList.remove("hidden");
+  }
+  function updateCredits(){
+    document.getElementById("credits").innerText="Credits: "+credits[currentUser];
+  }
+  function addCredits(x){credits[currentUser]+=x; updateCredits();}
+  function removeCredits(x){credits[currentUser]=Math.max(0,credits[currentUser]-x); updateCredits();}
+  
+  function loadPrices(){
+    document.getElementById("priceFollowers").value=prices.followers;
+    document.getElementById("priceLikes").value=prices.likes;
+    document.getElementById("priceViews").value=prices.views;
+    updatePriceLabel();
+  }
+  function savePrices(){
+    prices.followers=parseFloat(document.getElementById("priceFollowers").value);
+    prices.likes=parseFloat(document.getElementById("priceLikes").value);
+    prices.views=parseFloat(document.getElementById("priceViews").value);
+    updatePriceLabel();
+    alert("Prices updated!");
+  }
+  function updatePriceLabel(){
+    let s=document.getElementById("serviceSelect").value;
+    document.getElementById("priceUnit").innerText=prices[s].toFixed(2);
+  }
+  function placeOrder(){
+    let s=document.getElementById("serviceSelect").value;
+    let t=document.getElementById("targetInput").value;
+    let q=parseInt(document.getElementById("qtyInput").value);
+    let cost=(q/1000)*prices[s];
+    if(credits[currentUser]<cost){alert("Not enough credits!"); return;}
+    credits[currentUser]-=cost; updateCredits();
+    document.getElementById("orderTable").innerHTML+=
+      `<tr><td>${s}</td><td>${t}</td><td>${q}</td><td>$${cost.toFixed(2)}</td></tr>`;
+    let msg={followers:"Followers sent. Waiting time ~1h",
+             likes:"Likes sent. Waiting time ~1h",
+             views:"Views sent. Waiting time ~1h"}[s];
+    let n=document.createElement("div"); n.className="notif"; n.innerText=msg;
+    document.getElementById("notifArea").appendChild(n);
+    setTimeout(()=>n.remove(),3000);
+  }
+</script>
+
+</body>
+</html>
